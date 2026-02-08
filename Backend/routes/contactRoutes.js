@@ -4,6 +4,7 @@ import {
     getAllContactMessages,
     replyToMessage,
     deleteContactMessage,
+    deleteAllContactMessages,
     getUserMessages,
     getPendingMessageCount,
     markMessageAsSeen
@@ -22,6 +23,9 @@ router.post('/reply/:id', replyToMessage);
 
 // Route to mark a message as seen
 router.patch('/seen/:id', markMessageAsSeen);
+
+// Route to delete all contact messages
+router.delete('/delete-all', deleteAllContactMessages);
 
 // Route to delete a contact message
 router.delete('/:id', deleteContactMessage);

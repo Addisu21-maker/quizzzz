@@ -13,6 +13,10 @@ const contactSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  recipient: {
+    type: String,
+    required: true
+  },
   createdAt: {
     type: Date,
     default: Date.now
@@ -37,6 +41,10 @@ const contactSchema = new mongoose.Schema({
   seenBy: {
     type: String,
     default: null
+  },
+  deletedBy: {
+    type: [String],
+    default: []
   }
 });
 

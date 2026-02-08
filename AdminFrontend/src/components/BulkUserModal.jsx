@@ -61,7 +61,11 @@ const BulkUserModal = ({ setShowModal, fetchUsers }) => {
         reader.onload = async (e) => {
             try {
                 const text = e.target.result;
-                const users = parseCSV(text);
+                let users = parseCSV(text);
+
+                // Add createdBy field to all users
+                const adminEmail = localStorage.getItem('adminEmail');
+                users = users.map(user => ({ ...user, createdBy: adminEmail }));
 
                 if (users.length === 0) {
                     setError('No users found in the CSV file.');

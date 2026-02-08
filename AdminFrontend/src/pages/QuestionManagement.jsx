@@ -11,6 +11,14 @@ const QuestionManagement = () => {
   const [options, setOptions] = useState(['', '', '', '']);
   const [correctAnswer, setCorrectAnswer] = useState('');
   const [editingQuestion, setEditingQuestion] = useState(null);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+  useEffect(() => {
+    const adminEmail = localStorage.getItem('adminEmail');
+    if (adminEmail === 'admin@gmail.com') {
+      setIsSuperAdmin(true);
+    }
+  }, []);
 
   const [showBulkModal, setShowBulkModal] = useState(false);
 
@@ -136,21 +144,23 @@ const QuestionManagement = () => {
     <div className="question-management">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h2 style={{ margin: 0 }}>Manage Questions</h2>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button
-            onClick={() => setShowBulkModal(true)}
-            style={{ backgroundColor: '#10b981', color: 'white', padding: '10px 20px', borderRadius: '4px', border: 'none', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}
-          >
-            <FaFileUpload />
-            Bulk Import (CSV)
-          </button>
-          <button
-            onClick={handleDeleteAllQuestions}
-            style={{ backgroundColor: '#ef4444', color: 'white', padding: '10px 20px', borderRadius: '4px', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}
-          >
-            Delete All Questions
-          </button>
-        </div>
+        {!isSuperAdmin && (
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              onClick={() => setShowBulkModal(true)}
+              style={{ backgroundColor: '#10b981', color: 'white', padding: '10px 20px', borderRadius: '4px', border: 'none', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}
+            >
+              <FaFileUpload />
+              Bulk Import (CSV)
+            </button>
+            <button
+              onClick={handleDeleteAllQuestions}
+              style={{ backgroundColor: '#ef4444', color: 'white', padding: '10px 20px', borderRadius: '4px', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}
+            >
+              Delete All Questions
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Select Exam */}
@@ -175,40 +185,42 @@ const QuestionManagement = () => {
         </select>
       </div>
 
-      {/* Add or Edit Question */}
-      <div className="add-question">
-        <h3>{editingQuestion ? 'Edit Question' : 'Add Question'}</h3>
-        <input
-          type="text"
-          value={questionText}
-          onChange={(e) => setQuestionText(e.target.value)}
-          placeholder="Enter question text"
-        />
-        {options.map((option, index) => (
+      {/* Add or Edit Question - Hidden for Super Admin */}
+      {!isSuperAdmin && (
+        <div className="add-question">
+          <h3>{editingQuestion ? 'Edit Question' : 'Add Question'}</h3>
           <input
-            key={index}
             type="text"
-            value={option}
-            onChange={(e) => {
-              const newOptions = [...options];
-              newOptions[index] = e.target.value;
-              setOptions(newOptions);
-            }}
-            placeholder={`Option ${index + 1}`}
+            value={questionText}
+            onChange={(e) => setQuestionText(e.target.value)}
+            placeholder="Enter question text"
           />
-        ))}
-        <input
-          type="text"
-          value={correctAnswer}
-          onChange={(e) => setCorrectAnswer(e.target.value)}
-          placeholder="Correct answer"
-        />
-        <button onClick={handleAddOrUpdateQuestion}>
-          {editingQuestion ? 'Update Question' : 'Add Question'}
-        </button>
-        {editingQuestion && <button onClick={resetForm}>Cancel</button>}
+          {options.map((option, index) => (
+            <input
+              key={index}
+              type="text"
+              value={option}
+              onChange={(e) => {
+                const newOptions = [...options];
+                newOptions[index] = e.target.value;
+                setOptions(newOptions);
+              }}
+              placeholder={`Option ${index + 1}`}
+            />
+          ))}
+          <input
+            type="text"
+            value={correctAnswer}
+            onChange={(e) => setCorrectAnswer(e.target.value)}
+            placeholder="Correct answer"
+          />
+          <button onClick={handleAddOrUpdateQuestion}>
+            {editingQuestion ? 'Update Question' : 'Add Question'}
+          </button>
+          {editingQuestion && <button onClick={resetForm}>Cancel</button>}
 
-      </div>
+        </div>
+      )}
 
 
 
@@ -239,7 +251,8 @@ const QuestionManagement = () => {
                   <th>Question</th>
                   <th>Options</th>
                   <th>Category</th>
-                  <th>Action</th>
+                  {/* Action column only for non-Super Admin */}
+                  {!isSuperAdmin && <th>Action</th>}
                 </tr>
               </thead>
               <tbody>
@@ -254,33 +267,35 @@ const QuestionManagement = () => {
                     <td>
                       <span className="category-badge">{question.category || 'Uncategorized'}</span>
                     </td>
-                    <td>
-                      <button onClick={() => handleEditQuestion(question)}>
-                        <FaEdit />
-                      </button>
-                      <button
-                        onClick={async () => {
-                          try {
-                            const response = await fetch(
-                              `http://localhost:4000/api/delete-question/${question._id}`,
-                              { method: 'DELETE' }
-                            );
-                            if (response.ok) {
-                              alert('Question deleted successfully');
-                              fetchQuestions(); // Refresh question list
-                            } else {
-                              alert('Failed to delete the question');
+                    {!isSuperAdmin && (
+                      <td>
+                        <button onClick={() => handleEditQuestion(question)}>
+                          <FaEdit />
+                        </button>
+                        <button
+                          onClick={async () => {
+                            try {
+                              const response = await fetch(
+                                `http://localhost:4000/api/delete-question/${question._id}`,
+                                { method: 'DELETE' }
+                              );
+                              if (response.ok) {
+                                alert('Question deleted successfully');
+                                fetchQuestions(); // Refresh question list
+                              } else {
+                                alert('Failed to delete the question');
+                              }
+                            } catch (error) {
+                              console.error('Error deleting question:', error);
+                              alert('Error deleting question');
                             }
-                          } catch (error) {
-                            console.error('Error deleting question:', error);
-                            alert('Error deleting question');
-                          }
-                        }}
-                      >
-                        <FaTrash />
-                      </button>
+                          }}
+                        >
+                          <FaTrash />
+                        </button>
 
-                    </td>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

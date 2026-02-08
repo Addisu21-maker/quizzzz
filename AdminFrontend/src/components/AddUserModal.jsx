@@ -27,8 +27,11 @@ const AddUserModal = ({ setShowModal, fetchUsers, switchToImport }) => {
 
     console.log('Submitting user data:', userData); // Log the form data
 
+    const adminEmail = localStorage.getItem('adminEmail');
+    const dataToSend = { ...userData, createdBy: adminEmail };
+
     try {
-      const response = await axios.post('http://localhost:4000/api/add-user', userData);
+      const response = await axios.post('http://localhost:4000/api/add-user', dataToSend);
 
       console.log('User added successfully:', response.data);
 

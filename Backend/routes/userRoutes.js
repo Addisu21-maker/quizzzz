@@ -14,7 +14,7 @@ const secretKey = process.env.JWT_SECRET;
 
 // Create a user
 router.post('/add-user', async (req, res) => {
-  const { userId, name, email, role, sex } = req.body;
+  const { userId, name, email, role, sex, createdBy } = req.body;
 
   const defaultPassword = "qwe123";
 
@@ -25,7 +25,8 @@ router.post('/add-user', async (req, res) => {
     password: defaultPassword,
     role,
     sex,
-    score: 0, // Default score
+    score: 0,
+    createdBy
   });
 
   try {
@@ -137,6 +138,33 @@ router.get('/users', async (req, res) => {
     res.status(200).json(users);
   } catch (error) {
     res.status(500).json({ message: 'Error fetching users', error: error.message });
+  }
+});
+
+// Get all admins for contact form selection
+router.get('/admins-list', async (req, res) => {
+  try {
+    const admins = await User.find({ role: 'admin' }, 'name email');
+
+    // Convert to a format suitable for dropdown
+    let adminList = admins.map(a => ({
+      label: a.name || a.email,
+      value: a.email.toLowerCase()
+    }));
+
+    // Ensure Super Admin is always first and present
+    const hasSuperAdmin = adminList.some(a => a.value === 'admin@gmail.com');
+    if (!hasSuperAdmin) {
+      adminList.unshift({ label: 'Super Admin', value: 'admin@gmail.com' });
+    } else {
+      // Re-order to put Super Admin first
+      const superAdmin = adminList.find(a => a.value === 'admin@gmail.com');
+      adminList = [superAdmin, ...adminList.filter(a => a.value !== 'admin@gmail.com')];
+    }
+
+    res.status(200).json(adminList);
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching admins', error: error.message });
   }
 });
 

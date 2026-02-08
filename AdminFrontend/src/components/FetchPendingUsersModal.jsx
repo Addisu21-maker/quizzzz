@@ -63,6 +63,7 @@ const FetchPendingUsersModal = ({ setShowModal, fetchUsers, existingUsers, targe
                 role: user.role,
                 password: user.password, // Pass the existing hashed password
                 // score is optional
+                createdBy: localStorage.getItem('adminEmail')
             }];
 
             const response = await fetch('http://localhost:4000/api/bulk-add-users', {

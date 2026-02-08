@@ -14,6 +14,7 @@ import adminAuthRoutes from './routes/adminAuthRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import examResultRoutes from './routes/examResultRoutes.js'
 import contactRoutes from './routes/contactRoutes.js';
+import superAdminRoutes from './routes/superAdminRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -82,6 +83,7 @@ app.use('/api', adminAuthRoutes); // Admin auth routes at /api/register and /api
 app.use('/api', dashboardRoutes)
 app.use('/api', examResultRoutes)
 app.use('/api/contact', contactRoutes);
+app.use('/api/super-admin', superAdminRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);

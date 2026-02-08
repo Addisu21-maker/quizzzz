@@ -35,6 +35,9 @@ const userSchema = new mongoose.Schema({
     enum: ['Male', 'Female'],
     default: 'Male',
   },
+  createdBy: {
+    type: String, // Store admin's email or ID
+  },
 });
 
 // Hash password before saving

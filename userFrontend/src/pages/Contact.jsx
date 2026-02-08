@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import '../styles/pagesStyle/contact.css';
 import axios from 'axios';
 
@@ -6,11 +6,31 @@ const ContactPage = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    message: ''
+    message: '',
+    recipient: 'admin@gmail.com'
   });
 
+  const [admins, setAdmins] = useState([]);
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState('');
+
+  useEffect(() => {
+    const fetchAdmins = async () => {
+      try {
+        const response = await axios.get('http://localhost:4000/api/admins-list');
+        // Exclude Super Admin from the list for regular users
+        const filteredAdmins = response.data.filter(a => a.value !== 'admin@gmail.com');
+        setAdmins(filteredAdmins);
+        if (filteredAdmins.length > 0) {
+          setFormData(prev => ({ ...prev, recipient: filteredAdmins[0].value }));
+        }
+      } catch (error) {
+        console.error('Error fetching admins:', error);
+        setAdmins([{ label: 'Super Admin', value: 'admin@gmail.com' }]);
+      }
+    };
+    fetchAdmins();
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -37,14 +57,15 @@ const ContactPage = () => {
     const newErrors = validateForm();
     if (Object.keys(newErrors).length === 0) {
       try {
-        const response = await axios.post('http://localhost:4000/api/contact/submit', formData); // Corrected URL
+        const response = await axios.post('http://localhost:4000/api/contact/submit', formData);
 
         if (response.status === 200 || response.status === 201) {
           setSuccessMessage('Your message has been sent successfully!');
           setFormData({
             name: '',
             email: '',
-            message: ''
+            message: '',
+            recipient: admins[0]?.value || 'admin@gmail.com'
           });
         } else {
           setSuccessMessage('Failed to send your message.');
@@ -62,6 +83,23 @@ const ContactPage = () => {
     <div className="contact-container">
       <h2 id="ccc">Contact Us</h2>
       <form className="contact-form" onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="recipient">Send To:</label>
+          <select
+            id="recipient"
+            name="recipient"
+            value={formData.recipient}
+            onChange={handleChange}
+            style={{ padding: '8px', fontSize: '1rem', width: '100%', marginBottom: '15px' }}
+          >
+            {admins.map((admin) => (
+              <option key={admin.value} value={admin.value}>
+                {admin.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="form-group">
           <label htmlFor="name">Name:</label>
           <input
@@ -108,9 +146,7 @@ const ContactPage = () => {
         </button>
         {successMessage && <p className="success">{successMessage}</p>}
       </form>
-
     </div>
-
   );
 };
 

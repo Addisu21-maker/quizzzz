@@ -6,6 +6,7 @@ import "../styles/sidebar.css";
 const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const navigate = useNavigate();
 
   const fetchUnreadCount = async () => {
@@ -23,6 +24,10 @@ const Sidebar = () => {
 
   useEffect(() => {
     fetchUnreadCount();
+    const adminEmail = localStorage.getItem('adminEmail');
+    if (adminEmail === 'admin@gmail.com') {
+      setIsSuperAdmin(true);
+    }
     const interval = setInterval(fetchUnreadCount, 30000); // Poll every 30 seconds
     return () => clearInterval(interval);
   }, []);
@@ -55,10 +60,12 @@ const Sidebar = () => {
           <FaUsers className="sidebar-icon" />
           <span className="sidebar-text">Users</span>
         </a>
-        <a href="catagory-management">
-          <FaThList className="sidebar-icon" />
-          <span className="sidebar-text">Categories</span>
-        </a>
+        {!isSuperAdmin && (
+          <a href="catagory-management">
+            <FaThList className="sidebar-icon" />
+            <span className="sidebar-text">Categories</span>
+          </a>
+        )}
         <a href="reports">
           <FaChartLine className="sidebar-icon" />
           <span className="sidebar-text">Reports</span>
@@ -67,6 +74,14 @@ const Sidebar = () => {
           <FaUser className="sidebar-icon" />
           <span className="sidebar-text">Profile</span>
         </a>
+        {isSuperAdmin && (
+          <>
+            <a href="system-settings">
+              <FaTachometerAlt className="sidebar-icon" />
+              <span className="sidebar-text">Settings</span>
+            </a>
+          </>
+        )}
         <a href="messages" style={{ color: unreadCount > 0 ? '#ef4444' : 'white' }}>
           <FaEnvelope className="sidebar-icon" style={{ color: unreadCount > 0 ? '#ef4444' : 'white' }} />
           <span className="sidebar-text">Messages</span>

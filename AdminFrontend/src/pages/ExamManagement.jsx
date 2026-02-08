@@ -26,11 +26,38 @@ const ExamManagement = () => {
   const [passcode, setPasscode] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [editExamId, setEditExamId] = useState('');
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
-  // Fetch existing exams
+  useEffect(() => {
+    const adminEmail = localStorage.getItem('adminEmail');
+    if (adminEmail === 'admin@gmail.com') {
+      setIsSuperAdmin(true);
+    }
+  }, []);
+
+  const handleApproveExam = async (examId) => {
+    try {
+      const response = await fetch(`http://localhost:4000/api/super-admin/approve-exam/${examId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approvedBy: 'admin@gmail.com' }),
+      });
+      if (response.ok) {
+        alert('Exam approved successfully');
+        fetchExams();
+      } else {
+        alert('Failed to approve exam');
+      }
+    } catch (error) {
+      console.error('Error approving exam:', error);
+    }
+  };
+
+  // Fetch existing exams (filtered by admin if not super admin)
   const fetchExams = async () => {
     try {
-      const response = await fetch('http://localhost:4000/api/exams');
+      const adminEmail = localStorage.getItem('adminEmail');
+      const response = await fetch(`http://localhost:4000/api/exams?adminEmail=${adminEmail || ''}`);
       if (!response.ok) throw new Error('Failed to fetch exams');
       const data = await response.json();
       setExams(data);
@@ -53,7 +80,14 @@ const ExamManagement = () => {
 
   // Handle exam creation
   const handleCreateExam = async () => {
-    const data = { examName, categories: [selectedCategory], totalTime, passcode };
+    const adminEmail = localStorage.getItem('adminEmail');
+    const data = {
+      examName,
+      categories: [selectedCategory],
+      totalTime,
+      passcode,
+      createdBy: adminEmail
+    };
     try {
       const response = await fetch('http://localhost:4000/api/create-exam', {
         method: 'POST',
@@ -98,6 +132,31 @@ const ExamManagement = () => {
     } catch (error) {
       console.error('Error deleting exam:', error);
       alert('Error deleting exam');
+    }
+  };
+
+  // Handle delete all exams
+  const handleDeleteAllExams = async () => {
+    const confirmMessage = isSuperAdmin
+      ? "SYSTEM WARNING: Are you sure you want to delete ALL exams in the database? This cannot be undone."
+      : "Are you sure you want to delete all exams created by you? This cannot be undone.";
+
+    if (!window.confirm(confirmMessage)) return;
+
+    try {
+      const response = await fetch('http://localhost:4000/api/delete-all-exams', {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        alert('All exams deleted successfully');
+        fetchExams();
+      } else {
+        alert('Failed to delete all exams');
+      }
+    } catch (error) {
+      console.error('Error deleting all exams:', error);
+      alert('Error deleting all exams');
     }
   };
 
@@ -151,70 +210,100 @@ const ExamManagement = () => {
 
 
 
-      {/* Create Exam Form */}
-      <div className="create-quiz">
-        <TextField
-          label="Exam Name"
-          variant="outlined"
-          fullWidth
-          value={examName}
-          onChange={(e) => setExamName(e.target.value)}
-          margin="normal"
-        />
+      {/* Create Exam Form - Hidden for Super Admin */}
+      {!isSuperAdmin && (
+        <div className="create-quiz">
+          <TextField
+            label="Exam Name"
+            variant="outlined"
+            fullWidth
+            value={examName}
+            onChange={(e) => setExamName(e.target.value)}
+            margin="normal"
+          />
 
-        <FormControl fullWidth margin="normal">
-          <InputLabel>Category</InputLabel>
-          <Select
-            value={selectedCategory}
-            onChange={handleCategoryChange}
-            renderValue={(selected) => {
-              const category = categories.find((cat) => cat._id === selected);
-              return category ? category.name : 'Select a Category';
-            }}
-          >
-            {categories.length === 0 ? (
-              <MenuItem value="" disabled>
-                Loading categories...
-              </MenuItem>
-            ) : (
-              categories.map((cat) => (
-                <MenuItem key={cat._id} value={cat._id}>
-                  {cat.name}
+          <FormControl fullWidth margin="normal">
+            <InputLabel>Category</InputLabel>
+            <Select
+              value={selectedCategory}
+              onChange={handleCategoryChange}
+              renderValue={(selected) => {
+                const category = categories.find((cat) => cat._id === selected);
+                return category ? category.name : 'Select a Category';
+              }}
+            >
+              {categories.length === 0 ? (
+                <MenuItem value="" disabled>
+                  Loading categories...
                 </MenuItem>
-              ))
-            )}
-          </Select>
-        </FormControl>
+              ) : (
+                categories.map((cat) => (
+                  <MenuItem key={cat._id} value={cat._id}>
+                    {cat.name}
+                  </MenuItem>
+                ))
+              )}
+            </Select>
+          </FormControl>
 
-        <TextField
-          label="Total Exam Time (minutes)"
-          variant="outlined"
-          fullWidth
-          type="number"
-          value={totalTime}
-          onChange={(e) => setTotalTime(e.target.value)}
-          margin="normal"
-        />
+          <TextField
+            label="Total Exam Time (minutes)"
+            variant="outlined"
+            fullWidth
+            type="number"
+            value={totalTime}
+            onChange={(e) => setTotalTime(e.target.value)}
+            margin="normal"
+          />
 
-        <TextField
-          label="Passcode"
-          variant="outlined"
-          fullWidth
-          value={passcode}
-          onChange={(e) => setPasscode(e.target.value)}
-          margin="normal"
-        />
+          <TextField
+            label="Passcode"
+            variant="outlined"
+            fullWidth
+            value={passcode}
+            onChange={(e) => setPasscode(e.target.value)}
+            margin="normal"
+          />
 
 
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={isEditing ? handleEditExam : handleCreateExam}
-          fullWidth
-        >
-          {isEditing ? 'Update Exam' : 'Create Exam'}
-        </Button>
-      </div>
+          <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={isEditing ? handleEditExam : handleCreateExam}
+              sx={{
+                flex: 1,
+                padding: '10px',
+                fontSize: '1rem',
+                fontWeight: 'bold',
+                textTransform: 'none'
+              }}
+            >
+              {isEditing ? 'Update Exam' : 'Create Exam'}
+            </Button>
+            <button
+              onClick={handleDeleteAllExams}
+              style={{
+                flex: 1,
+                padding: '10px',
+                backgroundColor: '#ef4444',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                fontSize: '1rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              <FaTrash /> Delete All Exams
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Exam List */}
       <div className="quiz-list">
@@ -224,9 +313,11 @@ const ExamManagement = () => {
             <TableHead>
               <TableRow>
                 <TableCell>Exam Name</TableCell>
+                {isSuperAdmin && <TableCell>Created By</TableCell>}
                 <TableCell>Category</TableCell>
                 <TableCell>Total Time</TableCell>
                 <TableCell>Passcode</TableCell>
+                <TableCell>Status</TableCell>
                 <TableCell>Actions</TableCell>
               </TableRow>
             </TableHead>
@@ -235,37 +326,75 @@ const ExamManagement = () => {
                 exams.map((exam) => (
                   <TableRow key={exam._id}>
                     <TableCell>{exam.examName}</TableCell>
-                    <TableCell>{getCategoryNames(exam.categories)}</TableCell>
+                    {isSuperAdmin && <TableCell>{exam.createdBy || 'Unknown (Super Admin?)'}</TableCell>}
+                    <TableCell>{exam.categories?.map(c => c.name).join(', ') || 'N/A'}</TableCell>
                     <TableCell>{exam.totalTime} minutes</TableCell>
                     <TableCell>{exam.passcode}</TableCell>
                     <TableCell>
-                      <Button
-                        variant="outlined"
-                        color="secondary"
-                        onClick={() => {
-                          setIsEditing(true);
-                          setEditExamId(exam._id);
-                          setExamName(exam.examName);
-                          setSelectedCategory(exam.categories[0]._id);
-                          setTotalTime(exam.totalTime);
-                          setPasscode(exam.passcode);
-                        }}
-                      >
-                        <FaEdit /> Edit
-                      </Button>
-                      <Button
-                        variant="outlined"
-                        color="error"
-                        onClick={() => handleDeleteExam(exam._id)}
-                      >
-                        <FaTrash /> Delete
-                      </Button>
+                      <span style={{
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        backgroundColor:
+                          exam.computedStatus === 'Completed' ? '#dbeafe' : // Blue for Completed
+                            exam.isApproved ? '#dcfce7' : '#fee2e2', // Green for Approved, Red for Pending
+                        color:
+                          exam.computedStatus === 'Completed' ? '#1e40af' :
+                            exam.isApproved ? '#166534' : '#991b1b',
+                        fontWeight: 'bold',
+                        fontSize: '0.8rem'
+                      }}>
+                        {exam.computedStatus || (exam.isApproved ? 'Approved' : 'Pending')}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        {/* Approve Button for Super Admin */}
+                        {isSuperAdmin && !exam.isApproved && (
+                          <Button
+                            variant="contained"
+                            color="success"
+                            size="small"
+                            onClick={() => handleApproveExam(exam._id)}
+                          >
+                            Approve
+                          </Button>
+                        )}
+
+                        {/* Edit/Delete Buttons - Hidden for Super Admin */}
+                        {!isSuperAdmin && (
+                          <>
+                            <Button
+                              variant="outlined"
+                              color="secondary"
+                              size="small"
+                              onClick={() => {
+                                setIsEditing(true);
+                                setEditExamId(exam._id);
+                                setExamName(exam.examName);
+                                setSelectedCategory(exam.categories[0]?._id);
+                                setTotalTime(exam.totalTime);
+                                setPasscode(exam.passcode);
+                              }}
+                            >
+                              <FaEdit />
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              color="error"
+                              size="small"
+                              onClick={() => handleDeleteExam(exam._id)}
+                            >
+                              <FaTrash />
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan="5" align="center">
+                  <TableCell colSpan="6" align="center">
                     No exams available
                   </TableCell>
                 </TableRow>

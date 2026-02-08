@@ -28,7 +28,21 @@ const UserManagement = () => {
       if (!response.ok) throw new Error('Failed to fetch users');
       const dbUsers = await response.json();
 
-      // Inject hardcoded Super Admin so it's visible in Management but not in DB
+      const currentAdminEmail = localStorage.getItem('adminEmail');
+      const isSuper = currentAdminEmail === 'admin@gmail.com';
+
+      // **Filter Logic**
+      let visibleUsers = dbUsers;
+
+      if (isSuper) {
+        // Super Admin: Sees EVERYONE in the system
+        visibleUsers = dbUsers.filter(u => u.email !== 'admin@gmail.com');
+      } else {
+        // Regular Admin: ONLY see users YOU created (Strict Isolation)
+        visibleUsers = dbUsers.filter(u => u.createdBy === currentAdminEmail);
+      }
+
+      // Inject hardcoded Super Admin so it's visible in Management but not in DB (Code hidden for brevity)
       const superAdminCode = {
         _id: 'SUPER_ADMIN_CODE_ID',
         userId: 'SUPER_ADMIN',
@@ -36,10 +50,10 @@ const UserManagement = () => {
         email: 'admin@gmail.com',
         role: 'admin',
         sex: 'Male',
-        isSystem: true // Flag to identify code-managed user
+        isSystem: true
       };
 
-      const finalUsers = [superAdminCode, ...dbUsers.filter(u => u.email !== 'admin@gmail.com')];
+      const finalUsers = [superAdminCode, ...visibleUsers.filter(u => u.email !== 'admin@gmail.com')];
       setUsers(finalUsers);
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -148,20 +162,22 @@ const UserManagement = () => {
         <h2>User Management</h2>
         <div style={{ display: 'flex', gap: '10px' }}>
           {activeTab === 'users' ? (
-            <>
-              <button className="add-user-btn" onClick={handleAddUser}>
-                + Add User
-              </button>
-              <button className="add-user-btn" style={{ backgroundColor: '#f59e0b' }} onClick={() => setShowPendingModal(true)}>
-                Import Users
-              </button>
-              <button className="add-user-btn" style={{ backgroundColor: '#3da5f5' }} onClick={() => setShowBulkModal(true)}>
-                Bulk Import
-              </button>
-              <button className="add-user-btn" style={{ backgroundColor: '#ef4444' }} onClick={handleDeleteAllUsers}>
-                Delete All Users
-              </button>
-            </>
+            !isSuperAdmin && (
+              <>
+                <button className="add-user-btn" onClick={handleAddUser}>
+                  + Add User
+                </button>
+                <button className="add-user-btn" style={{ backgroundColor: '#f59e0b' }} onClick={() => setShowPendingModal(true)}>
+                  Import Users
+                </button>
+                <button className="add-user-btn" style={{ backgroundColor: '#3da5f5' }} onClick={() => setShowBulkModal(true)}>
+                  Bulk Import
+                </button>
+                <button className="add-user-btn" style={{ backgroundColor: '#ef4444' }} onClick={handleDeleteAllUsers}>
+                  Delete All Users
+                </button>
+              </>
+            )
           ) : (
             <>
               {isSuperAdmin && (
@@ -272,7 +288,8 @@ const UserManagement = () => {
             <th>Email</th>
             <th>Sex</th>
             <th>Password</th>
-            <th>Actions</th>
+            {isSuperAdmin && activeTab === 'users' && <th>Added By</th>}
+            {(!isSuperAdmin || activeTab === 'admins') && <th>Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -288,22 +305,23 @@ const UserManagement = () => {
                   <td>{user.email}</td>
                   <td>{user.sex || 'Other'}</td>
                   <td>[Hashed]</td>
-                  <td>
-                    {user.isSystem ? (
-                      <span style={{ color: '#10b981', fontWeight: 'bold', fontSize: '0.85rem' }}>System User (Code Only)</span>
-                    ) : (
-                      <>
-                        <button onClick={() => handleEdit(user)} className="edit-btn">
-                          <FaEdit />
-                        </button>
-                        {isSuperAdmin && (
+                  {isSuperAdmin && activeTab === 'users' && <td style={{ fontSize: '0.85rem', color: '#666' }}>{user.createdBy || '-'}</td>}
+                  {(!isSuperAdmin || activeTab === 'admins') && (
+                    <td>
+                      {user.isSystem ? (
+                        <span style={{ color: '#10b981', fontWeight: 'bold', fontSize: '0.85rem' }}>System User (Code Only)</span>
+                      ) : (
+                        <>
+                          <button onClick={() => handleEdit(user)} className="edit-btn">
+                            <FaEdit />
+                          </button>
                           <button onClick={() => handleDelete(user._id)} className="delete-btn">
                             <FaTrash />
                           </button>
-                        )}
-                      </>
-                    )}
-                  </td>
+                        </>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))
           ) : (

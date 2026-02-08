@@ -7,7 +7,9 @@ const examSchema = new mongoose.Schema({
     questions: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
     passcode: { type: String, required: true },
     startDate: { type: String }, // Format YYYY-MM-DD
-    startTime: { type: String }  // Format HH:mm
+    startTime: { type: String },  // Format HH:mm
+    isApproved: { type: Boolean, default: false },
+    createdBy: { type: String } // Email of the creator
 });
 
 const Exam = mongoose.model('Exam', examSchema);

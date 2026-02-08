@@ -3,6 +3,7 @@ import Question from '../models/questionModel.js';
 import User from '../models/userModel.js';
 import ExamResult from '../models/examResultModel.js';
 import { sendEmail } from '../utils/emailService.js';
+import { logAdminAction } from './superAdminController.js';
 
 // Add a question to an exam
 export const addQuestionToExam = async (req, res) => {
@@ -32,11 +33,20 @@ export const addQuestionToExam = async (req, res) => {
 // Create a new exam
 export const createExam = async (req, res) => {
     try {
-        const { examName, categories, totalTime, passcode, startDate, startTime } = req.body;
+        const { examName, categories, totalTime, passcode, startDate, startTime, createdBy } = req.body;
 
         if (!examName || !categories || !totalTime || !passcode) {
             return res.status(400).json({ message: 'All fields are required' });
         }
+
+        // Check for duplicate exam name
+        const existingExam = await Exam.findOne({ examName: { $regex: new RegExp(`^${examName}$`, 'i') } });
+        if (existingExam) {
+            return res.status(400).json({ message: 'it is already found' });
+        }
+
+        // Auto-approve if created by Super Admin, otherwise pending
+        const isApproved = (createdBy && createdBy.toLowerCase() === 'admin@gmail.com') ? true : false;
 
         const newExam = new Exam({
             examName,
@@ -44,10 +54,16 @@ export const createExam = async (req, res) => {
             totalTime,
             passcode,
             startDate,
-            startTime
+            startTime,
+            isApproved,
+            createdBy
         });
 
         await newExam.save();
+
+        if (createdBy) {
+            await logAdminAction(createdBy, 'Created Exam', `Exam: ${examName}, Approved: ${isApproved}`);
+        }
 
         // Broadcast to students
         // Note: In a production app, use a job queue for this
@@ -74,8 +90,35 @@ export const createExam = async (req, res) => {
 // Get all exams
 export const getAllExams = async (req, res) => {
     try {
-        const exams = await Exam.find().populate('categories');
-        res.json(exams);
+        const { adminEmail } = req.query;
+        let query = {};
+
+        // If an admin email is provided and NOT super admin, filter by createdBy
+        if (adminEmail && adminEmail.toLowerCase() !== 'admin@gmail.com') {
+            query.createdBy = adminEmail;
+        }
+
+        // Fetch exams based on query
+        const exams = await Exam.find(query).populate('categories').lean();
+
+        // Enrich with status logic
+        const enrichedExams = await Promise.all(exams.map(async (exam) => {
+            let status = 'Pending';
+            if (exam.isApproved) {
+                status = 'Approved';
+                // Check if any user has taken this exam
+                const resultCount = await ExamResult.countDocuments({ examId: exam._id });
+                if (resultCount > 0) {
+                    status = 'Completed';
+                }
+            }
+            return {
+                ...exam,
+                computedStatus: status
+            };
+        }));
+
+        res.json(enrichedExams);
     } catch (error) {
         res.status(500).json({ message: 'Error fetching exams', error: error.message });
     }
@@ -124,6 +167,16 @@ export const deleteExam = async (req, res) => {
     }
 };
 
+// Delete all exams
+export const deleteAllExams = async (req, res) => {
+    try {
+        await Exam.deleteMany({});
+        res.status(200).json({ message: 'All exams deleted successfully' });
+    } catch (error) {
+        res.status(500).json({ message: 'Error deleting all exams', error: error.message });
+    }
+};
+
 // Get questions for an exam (with passcode check)
 export const getExamQuestions = async (req, res) => {
     const { id } = req.params;
@@ -133,6 +186,11 @@ export const getExamQuestions = async (req, res) => {
         const exam = await Exam.findById(id).populate('questions');
 
         if (!exam) return res.status(404).json({ message: 'Exam not found' });
+
+        // Check if exam is approved
+        if (!exam.isApproved) {
+            return res.status(200).json([]); // Return empty to indicate no questions (as requested)
+        }
 
         // Passcode check
         if (exam.passcode && exam.passcode !== passcode) {
@@ -175,6 +233,8 @@ export const submitExam = async (req, res) => {
         const newResult = new ExamResult({
             userId,
             userEmail: user.email,
+            userName: user.name,
+            userSex: user.sex || 'N/A',
             examId,
             answers,
             score,
@@ -196,6 +256,7 @@ export default {
     createExam,
     updateExam,
     deleteExam,
+    deleteAllExams,
     addQuestionToExam,
     getExamQuestions,
     submitExam

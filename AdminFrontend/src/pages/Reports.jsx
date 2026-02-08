@@ -45,7 +45,10 @@ const Reports = () => {
     }
 
     if (selectedSex !== "All Genders") {
-      updatedResults = updatedResults.filter(r => r.userId?.sex === selectedSex);
+      updatedResults = updatedResults.filter(r => {
+        const sex = r.userSex || r.userId?.sex;
+        return sex === selectedSex;
+      });
     }
 
     if (scoreThreshold !== "") {
@@ -118,8 +121,9 @@ const Reports = () => {
       <div className="report-section">
         {filteredResults.length > 0 ? (
           filteredResults.map((result, index) => {
-            const userName = result.userId?.name || result.userId?.userId || result.userId?.email || "Anonymous";
-            const userSex = result.userId?.sex || "N/A";
+            // Priority: Persistent fields -> Populated fields -> Fallback
+            const userName = result.userName || result.userId?.name || result.userId?.userId || result.userEmail || "Anonymous";
+            const userSex = result.userSex || result.userId?.sex || "N/A";
             const examName = result.examId?.examName || "Unknown Exam";
             const totalQuestions = result.answers ? Object.keys(result.answers).length : 0;
             const percentage = totalQuestions > 0 ? ((result.score / totalQuestions) * 100).toFixed(1) : 0;

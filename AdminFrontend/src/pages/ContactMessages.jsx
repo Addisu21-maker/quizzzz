@@ -11,6 +11,8 @@ const ContactMessages = () => {
     const [submitting, setSubmitting] = useState(false);
     const [currentUserEmail, setCurrentUserEmail] = useState('');
     const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+    const [showComposeModal, setShowComposeModal] = useState(false);
+    const [newMessage, setNewMessage] = useState('');
 
     useEffect(() => {
         fetchMessages();
@@ -18,18 +20,24 @@ const ContactMessages = () => {
 
     // Helper function to display who replied
     const getRepliedByDisplay = (repliedBy) => {
-        if (!repliedBy || repliedBy === 'Admin') return (isSuperAdmin ? 'Admin' : 'Admin');
+        if (!repliedBy) return '—';
+        if (repliedBy === 'Admin') return 'Admin';
 
         // Handle Super Admin case
         if (repliedBy === 'Super Admin') {
-            return isSuperAdmin ? 'You' : 'Super Admin';
+            return isSuperAdmin ? 'You (Super Admin)' : 'Super Admin';
         }
 
         // Handle standard admin case - compare emails
         const currentEmail = (currentUserEmail || localStorage.getItem('adminEmail') || '').toLowerCase().trim();
         const repliedEmail = repliedBy.toLowerCase().trim();
 
-        return repliedEmail === currentEmail ? 'You' : repliedBy;
+        if (repliedEmail === currentEmail) {
+            return 'You';
+        }
+
+        // If it looks like an email, returns it as is.
+        return repliedBy;
     };
 
     const fetchMessages = async () => {
@@ -38,7 +46,9 @@ const ContactMessages = () => {
             setCurrentUserEmail(adminEmail);
             const superAdminStatus = adminEmail === 'admin@gmail.com';
             setIsSuperAdmin(superAdminStatus);
-            const response = await axios.get('http://localhost:4000/api/contact/all');
+
+            // Pass email to backend to filter out 'deleted' messages
+            const response = await axios.get(`http://localhost:4000/api/contact/all?email=${encodeURIComponent(adminEmail)}`);
 
             let allMessages = response.data;
 
@@ -82,6 +92,10 @@ const ContactMessages = () => {
         setSubmitting(true);
         try {
             const adminEmail = localStorage.getItem('adminEmail') || localStorage.getItem('email') || 'Admin';
+            // IMPORTANT: For Super Admin, we still want to save 'Super Admin' or their email? 
+            // The requirement is "super admin can see the admins email". 
+            // If Super Admin replies, it should identify as Super Admin.
+            // If Standard Admin replies, it uses their email.
             const adminIdentifier = adminEmail === 'admin@gmail.com' ? 'Super Admin' : adminEmail;
 
             await axios.post(`http://localhost:4000/api/contact/reply/${selectedMessage._id}`, {
@@ -101,9 +115,15 @@ const ContactMessages = () => {
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm('Are you sure you want to delete this message?')) return;
+        if (!window.confirm('Are you sure you want to delete this message? It will be hidden from your view.')) return;
         try {
-            await axios.delete(`http://localhost:4000/api/contact/${id}`);
+            const adminEmail = localStorage.getItem('adminEmail') || localStorage.getItem('email');
+            if (!adminEmail) {
+                alert('Error: Admin email not found. Please login again.');
+                return;
+            }
+
+            await axios.delete(`http://localhost:4000/api/contact/${id}?email=${encodeURIComponent(adminEmail)}`);
             alert('Message deleted successfully!');
             fetchMessages(); // Refresh the list
         } catch (error) {
@@ -112,9 +132,72 @@ const ContactMessages = () => {
         }
     };
 
+    const handleDeleteAll = async () => {
+        if (!window.confirm('WARNING: Are you sure you want to delete ALL messages for you? This action cannot be undone.')) return;
+        try {
+            const adminEmail = localStorage.getItem('adminEmail') || localStorage.getItem('email');
+            if (!adminEmail) {
+                alert('Error: Admin email not found. Please login again.');
+                return;
+            }
+
+            await axios.delete(`http://localhost:4000/api/contact/delete-all?email=${encodeURIComponent(adminEmail)}`);
+            alert('All messages deleted successfully!');
+            fetchMessages();
+        } catch (error) {
+            console.error('Error deleting all messages:', error);
+            alert('Failed to delete all messages.');
+        }
+    };
+
+    const handleSendNewMessage = async () => {
+        if (!newMessage.trim()) return;
+        setSubmitting(true);
+        try {
+            const adminEmail = localStorage.getItem('adminEmail') || localStorage.getItem('email');
+            const adminName = localStorage.getItem('adminName') || 'Admin';
+
+            await axios.post('http://localhost:4000/api/contact/submit', {
+                name: adminName,
+                email: adminEmail,
+                message: newMessage,
+                recipient: 'admin@gmail.com' // Specifically for the Super Admin
+            });
+
+            alert('Message sent to Super Admin!');
+            setShowComposeModal(false);
+            setNewMessage('');
+            fetchMessages();
+        } catch (error) {
+            console.error('Error sending message:', error);
+            alert('Failed to send message.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     return (
         <div className="contact-messages-container">
-            <h2>Contact Messages</h2>
+            <div className="messages-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h2>Contact Messages</h2>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                    <button
+                        onClick={handleDeleteAll}
+                        style={{
+                            padding: '8px 16px',
+                            backgroundColor: '#ff4d4f',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            fontWeight: 'bold'
+                        }}
+                    >
+                        Delete All Messages
+                    </button>
+                </div>
+            </div>
+
             {loading ? (
                 <p className="loading-text">Loading messages...</p>
             ) : (
@@ -166,15 +249,12 @@ const ContactMessages = () => {
                                                         : (msg.status === 'replied' ? 'View Reply' : 'Reply')}
                                                 </button>
 
-                                                {/* Only Super Admin can delete messages */}
-                                                {isSuperAdmin && (
-                                                    <button
-                                                        className="delete-btn"
-                                                        onClick={() => handleDelete(msg._id)}
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                )}
+                                                <button
+                                                    className="delete-btn"
+                                                    onClick={() => handleDelete(msg._id)}
+                                                >
+                                                    Delete
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>

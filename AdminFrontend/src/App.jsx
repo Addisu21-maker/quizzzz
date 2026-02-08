@@ -9,6 +9,8 @@ import QuestionManagement from "./pages/QuestionManagement.jsx";
 import Reports from "./pages/Reports";
 import ContactMessages from "./pages/ContactMessages";
 import RequestTracking from "./pages/RequestTracking";
+import AdminLogs from "./pages/AdminLogs";
+import SystemSettings from "./pages/SystemSettings";
 import AdminHeader from "./components/adminHeader";
 import Sidebar from "./components/adminSidebar";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -121,6 +123,22 @@ const App = () => {
           element={
             <ProtectedRoute>
               <ContactMessages />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin-logs"
+          element={
+            <ProtectedRoute>
+              <AdminLogs />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/system-settings"
+          element={
+            <ProtectedRoute>
+              <SystemSettings />
             </ProtectedRoute>
           }
         />

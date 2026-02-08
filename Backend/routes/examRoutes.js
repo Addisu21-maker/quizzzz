@@ -12,7 +12,8 @@ import {
     addQuestionToExam,
     getExamQuestions,
     getExamById,
-    submitExam
+    submitExam,
+    deleteAllExams
 } from '../controllers/examController.js';
 
 const router = express.Router();
@@ -38,6 +39,9 @@ router.post('/create-exam', createExam);
 
 // Delete an exam by ID
 router.delete('/delete-exam/:id', deleteExam);
+
+// Delete all exams
+router.delete('/delete-all-exams', deleteAllExams);
 
 // Fetch questions based on passcode
 router.post('/exam/:id/questions', getExamQuestions);

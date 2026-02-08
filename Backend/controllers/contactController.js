@@ -5,7 +5,7 @@ import { sendEmail } from '../utils/emailService.js';
 // Add a new contact message
 export const addContactMessage = async (req, res) => {
     try {
-        const { name, email, message } = req.body;
+        const { name, email, message, recipient } = req.body;
 
         // Ensure all required fields are provided
         if (!name || !email || !message) {
@@ -26,6 +26,7 @@ export const addContactMessage = async (req, res) => {
             name,
             email,
             message,
+            recipient: recipient || 'admin' // Default to general admin support
         });
 
         await newContactMessage.save();
@@ -42,7 +43,15 @@ export const addContactMessage = async (req, res) => {
 // Get all contact messages (enriched with sender roles)
 export const getAllContactMessages = async (req, res) => {
     try {
+        const { email } = req.query; // Get the current admin's email for filtering
+        const adminEmail = email ? email.toLowerCase() : '';
+
         const contactMessages = await ContactMessage.aggregate([
+            {
+                $match: {
+                    deletedBy: { $ne: adminEmail } // Exclude messages deleted by this admin
+                }
+            },
             {
                 $lookup: {
                     from: 'users',
@@ -58,10 +67,13 @@ export const getAllContactMessages = async (req, res) => {
                     name: 1,
                     email: 1,
                     message: 1,
+                    recipient: 1, // Include recipient field
                     createdAt: 1,
                     reply: 1,
                     repliedAt: 1,
                     status: 1,
+                    repliedBy: 1,
+                    seenBy: 1,
                     senderRole: { $arrayElemAt: ["$senderInfo.role", 0] }
                 }
             },
@@ -82,7 +94,25 @@ export const getAllContactMessages = async (req, res) => {
             return { ...msg, senderRole: role };
         });
 
-        res.status(200).json(enrichedMessages);
+        // Filter Messages strictly based on Recipient vs Sender relationship
+        const adminEmailLower = adminEmail.toLowerCase();
+        let finalMessages = enrichedMessages.filter(msg => {
+            const recipientLower = (msg.recipient || '').toLowerCase();
+            const senderEmailLower = msg.email.toLowerCase();
+            const isSentToMe = recipientLower === adminEmailLower;
+            const isSentByMe = senderEmailLower === adminEmailLower;
+
+            if (adminEmailLower === 'admin@gmail.com') {
+                // **Super Admin**: Only sees internal Admin-to-Admin messages
+                // Must be the recipient or the sender, and the OTHER party must be an admin
+                return (isSentToMe || isSentByMe) && msg.senderRole === 'admin';
+            } else {
+                // **Regular Admin**: Only sees messages intended for them or sent by them
+                return isSentToMe || isSentByMe;
+            }
+        });
+
+        res.status(200).json(finalMessages);
     } catch (error) {
         console.error('Error fetching messages:', error);
         res.status(500).json({ message: 'Error fetching messages', error: error.message });
@@ -135,15 +165,46 @@ export const replyToMessage = async (req, res) => {
     }
 };
 
-// Delete a contact message
+// Soft delete a contact message (hide for the current admin)
 export const deleteContactMessage = async (req, res) => {
     try {
         const { id } = req.params;
-        const deletedMessage = await ContactMessage.findByIdAndDelete(id);
-        if (!deletedMessage) return res.status(404).json({ message: 'Message not found' });
-        res.status(200).json({ message: 'Message deleted successfully' });
+        const { email } = req.query; // Get admin email from query params
+
+        if (!email) {
+            return res.status(400).json({ message: 'Admin email is required for deletion' });
+        }
+
+        const updatedMessage = await ContactMessage.findByIdAndUpdate(
+            id,
+            { $addToSet: { deletedBy: email.toLowerCase() } }, // Add email to deletedBy array
+            { new: true }
+        );
+
+        if (!updatedMessage) return res.status(404).json({ message: 'Message not found' });
+        res.status(200).json({ message: 'Message deleted successfully for you' });
     } catch (error) {
         res.status(500).json({ message: 'Error deleting message', error: error.message });
+    }
+};
+
+// Soft delete all contact messages (hide for the current admin)
+export const deleteAllContactMessages = async (req, res) => {
+    try {
+        const { email } = req.query; // Get admin email from query params
+
+        if (!email) {
+            return res.status(400).json({ message: 'Admin email is required for deletion' });
+        }
+
+        await ContactMessage.updateMany(
+            {}, // Match all documents
+            { $addToSet: { deletedBy: email.toLowerCase() } } // Add email to deletedBy array
+        );
+
+        res.status(200).json({ message: 'All messages deleted successfully for you' });
+    } catch (error) {
+        res.status(500).json({ message: 'Error deleting all messages', error: error.message });
     }
 };
 
@@ -166,44 +227,48 @@ export const getPendingMessageCount = async (req, res) => {
         const isSuperAdmin = email === 'admin@gmail.com';
 
         if (isSuperAdmin) {
-            // Super Admin sees all pending messages
-            const count = await ContactMessage.countDocuments({ status: 'pending' });
+            // Super Admin ONLY counts pending messages where THEY are the recipient AND sender is an admin
+            // This requiring checking both 'recipient' and 'role'
+            const pendingAdminMessages = await ContactMessage.aggregate([
+                {
+                    $match: {
+                        status: 'pending',
+                        recipient: 'admin@gmail.com'
+                    }
+                },
+                {
+                    $lookup: {
+                        from: 'users',
+                        let: { contactEmail: { $toLower: "$email" } },
+                        pipeline: [
+                            { $match: { $expr: { $eq: [{ $toLower: "$email" }, "$$contactEmail"] } } }
+                        ],
+                        as: 'senderInfo'
+                    }
+                },
+                {
+                    $project: {
+                        senderRole: { $arrayElemAt: ["$senderInfo.role", 0] }
+                    }
+                },
+                {
+                    $match: {
+                        senderRole: 'admin'
+                    }
+                },
+                { $count: "count" }
+            ]);
+
+            const count = pendingAdminMessages.length > 0 ? pendingAdminMessages[0].count : 0;
             return res.status(200).json({ count });
         }
 
-        // For Standard Admins:
-        // We only want to count pending messages from regular 'users'
-        // Join with User table to identify sender roles
-        const pendingUserMessages = await ContactMessage.aggregate([
-            { $match: { status: 'pending' } },
-            {
-                $lookup: {
-                    from: 'users',
-                    let: { contactEmail: { $toLower: "$email" } },
-                    pipeline: [
-                        { $match: { $expr: { $eq: [{ $toLower: "$email" }, "$$contactEmail"] } } }
-                    ],
-                    as: 'senderInfo'
-                }
-            },
-            {
-                $project: {
-                    senderRole: { $arrayElemAt: ["$senderInfo.role", 0] },
-                    email: 1
-                }
-            },
-            {
-                $match: {
-                    $or: [
-                        { senderRole: 'user' },
-                        { senderRole: { $exists: false } } // Default to user
-                    ]
-                }
-            },
-            { $count: "count" }
-        ]);
-
-        const count = pendingUserMessages.length > 0 ? pendingUserMessages[0].count : 0;
+        // For Regular Admins:
+        // Only count pending messages where I am the recipient
+        const count = await ContactMessage.countDocuments({
+            status: 'pending',
+            recipient: email.toLowerCase()
+        });
         res.status(200).json({ count });
     } catch (error) {
         console.error('Error fetching message count:', error);

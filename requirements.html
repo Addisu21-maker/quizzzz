@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Management System Requirements</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px;
+            background-color: #f9f9f9;
+        }
+        .container {
+            background-color: white;
+            padding: 50px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #2980b9;
+            margin-top: 30px;
+        }
+        h3 {
+            color: #16a085;
+        }
+        h4 {
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        ul {
+            margin-top: 0;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        .footer {
+            margin-top: 50px;
+            font-size: 0.8em;
+            text-align: center;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Functional and Non-Functional Requirements</h1>
+        <h2>Exam Management System</h2>
+
+        <h3>1. Functional Requirements</h3>
+        <p>Functional requirements define the specific behaviors and functions of the system.</p>
+
+        <h4>1.1 Authentication & Authorization</h4>
+        <ul>
+            <li><strong>User Registration</strong>: New users and administrators must be able to create an account by providing necessary details (Name, Email, Password).</li>
+            <li><strong>Login System</strong>: Users and admins must be able to log in securely using their credentials.</li>
+            <li><strong>Role-Based Access Control (RBAC)</strong>:
+                <ul>
+                    <li>The system must distinguish between 'Admin' and 'User' roles.</li>
+                    <li>Admins have access to management dashboards.</li>
+                    <li>Users have access to exam-taking interfaces.</li>
+                </ul>
+            </li>
+            <li><strong>Session Management</strong>: The system must maintain user sessions securely using JSON Web Tokens (JWT) or similar mechanisms.</li>
+        </ul>
+
+        <h4>1.2 Admin Module</h4>
+        <ul>
+            <li><strong>Dashboard Overview</strong>: Admins should see a summary of system statistics (Total Users, Total Exams, Recent Activities).</li>
+            <li><strong>User Management</strong>:
+                <ul>
+                    <li>Admins can view a list of all registered users.</li>
+                    <li>Admins can add, edit, or delete user accounts.</li>
+                    <li>Admins can manage user roles and permissions.</li>
+                </ul>
+            </li>
+            <li><strong>Category Management</strong>:
+                <ul>
+                    <li>Admins can create, update, and delete exam categories (e.g., "Mathematics", "Science").</li>
+                </ul>
+            </li>
+            <li><strong>Question Management</strong>:
+                <ul>
+                    <li>Admins can create, update, and delete questions.</li>
+                    <li>Support for multiple-choice questions (MCQs) with correct answer selection.</li>
+                </ul>
+            </li>
+            <li><strong>Exam Management</strong>:
+                <ul>
+                    <li>Admins can create new exams, setting titles, durations, and associating them with categories.</li>
+                    <li>Admins can add questions to specific exams.</li>
+                    <li>Admins can publish or unpublish exams.</li>
+                </ul>
+            </li>
+            <li><strong>Reports & Results</strong>:
+                <ul>
+                    <li>Admins can view detailed reports of user performance.</li>
+                    <li>Admins can filter results by user, exam, or date.</li>
+                </ul>
+            </li>
+            <li><strong>Communication</strong>:
+                <ul>
+                    <li>Admins can view and reply to messages sent by users via the "Contact Us" feature.</li>
+                </ul>
+            </li>
+        </ul>
+
+        <h4>1.3 User Module</h4>
+        <ul>
+            <li><strong>Profile Management</strong>: Users can view and update their personal profile information.</li>
+            <li><strong>Exam Browsing</strong>:
+                <ul>
+                    <li>Users can view a list of available exams.</li>
+                    <li>Users can filter exams by category or search by name.</li>
+                </ul>
+            </li>
+            <li><strong>Exam Taking Interface</strong>:
+                <ul>
+                    <li>Users can start an exam within a specified time limit.</li>
+                    <li>The interface must display a countdown timer.</li>
+                    <li>Users can navigate between questions (Next/Previous) if allowed.</li>
+                    <li>Users can submit the exam before the time expires.</li>
+                    <li><strong>Auto-Submit</strong>: The exam must automatically submit when the timer reaches zero.</li>
+                </ul>
+            </li>
+            <li><strong>Result Viewing</strong>:
+                <ul>
+                    <li>Users receive immediate feedback (Score, Pass/Fail status) upon submission.</li>
+                    <li>Users can view a history of their past exam results.</li>
+                </ul>
+            </li>
+            <li><strong>Help & Support</strong>:
+                <ul>
+                    <li>Users can access a Help page for FAQs or guidance.</li>
+                    <li>Users can send messages/inquiries to the admin via a Contact form.</li>
+                </ul>
+            </li>
+        </ul>
+
+        <hr>
+
+        <h3>2. Non-Functional Requirements</h3>
+        <p>Non-functional requirements define the system attributes such as reliability, efficiency, and security.</p>
+
+        <h4>2.1 Performance</h4>
+        <ul>
+            <li><strong>Response Time</strong>: The system should respond to user interactions (e.g., clicking "Next Question") in under 1 second.</li>
+            <li><strong>Concurrency</strong>: The backend should be able to handle multiple users taking exams simultaneously without data loss or significant lag.</li>
+            <li><strong>Scalability</strong>: The database design and API architecture should allow for easy scaling to accommodate a growing number of users and exams.</li>
+        </ul>
+
+        <h4>2.2 Security</h4>
+        <ul>
+            <li><strong>Data Encryption</strong>: User passwords must be hashed (using Bcrypt) before storage in the database.</li>
+            <li><strong>Secure Communication</strong>: All data transmission between client and server should occur over HTTPS (in production environments).</li>
+            <li><strong>Input Validation</strong>: All user inputs must be validated on both the client and server sides to prevent SQL injection or NoSQL injection attacks.</li>
+            <li><strong>Token Security</strong>: Authentication tokens (JWT) should have an expiration time to prevent unauthorized access from stale sessions.</li>
+        </ul>
+
+        <h4>2.3 Usability</h4>
+        <ul>
+            <li><strong>User Interface (UI)</strong>: The interface should be clean, intuitive, and consistent across the Admin and User portals.</li>
+            <li><strong>Responsive Design</strong>: The application must be fully functional and visually appealing on various devices, including desktops, tablets, and mobile phones.</li>
+            <li><strong>Accessibility</strong>: The system should aim to be accessible to users with disabilities, following basic accessibility standards (e.g., readable contrast, alt text).</li>
+        </ul>
+
+        <h4>2.4 Reliability & Availability</h4>
+        <ul>
+            <li><strong>Uptime</strong>: The system should aim for high availability (99.9% uptime) during business/exam hours.</li>
+            <li><strong>Data Integrity</strong>: Exam results and user data must be stored reliably without corruption. Transactional integrity should be maintained during the exam submission process.</li>
+            <li><strong>Error Handling</strong>: The system should provide informative error messages to users when something goes wrong (e.g., "Network error, please retry") rather than crashing.</li>
+        </ul>
+
+        <h4>2.5 Maintainability</h4>
+        <ul>
+            <li><strong>Code Quality</strong>: The codebase should follow standard coding conventions (CamelCase for JS, component-based structure for React) to facilitate easy maintenance.</li>
+            <li><strong>Documentation</strong>: The code should be self-documenting where possible, with complex logic commented for future developers.</li>
+            <li><strong>Modularity</strong>: The frontend and backend should be loosely coupled, communicating primarily via RESTful APIs.</li>
+        </ul>
+    </div>
+    <div class="footer">
+        Generated by Antigravity AI Assistant | 2026
+    </div>
+</body>
+</html>
