@@ -304,7 +304,7 @@ const UserManagement = () => {
                   <td>{user.name}</td>
                   <td>{user.email}</td>
                   <td>{user.sex || 'Other'}</td>
-                  <td>[Hashed]</td>
+                  <td>{user.password}</td>
                   {isSuperAdmin && activeTab === 'users' && <td style={{ fontSize: '0.85rem', color: '#666' }}>{user.createdBy || '-'}</td>}
                   {(!isSuperAdmin || activeTab === 'admins') && (
                     <td>

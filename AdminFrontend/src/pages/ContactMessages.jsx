@@ -181,6 +181,22 @@ const ContactMessages = () => {
             <div className="messages-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h2>Contact Messages</h2>
                 <div style={{ display: 'flex', gap: '10px' }}>
+                    {!isSuperAdmin && (
+                        <button
+                            onClick={() => setShowComposeModal(true)}
+                            style={{
+                                padding: '8px 16px',
+                                backgroundColor: '#3da5f5',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                fontWeight: 'bold'
+                            }}
+                        >
+                            Message Super Admin
+                        </button>
+                    )}
                     <button
                         onClick={handleDeleteAll}
                         style={{
@@ -321,6 +337,39 @@ const ContactMessages = () => {
                                     {submitting ? 'Sending...' : 'Send Reply'}
                                 </button>
                             )}
+                        </div>
+                    </div>
+                </div>
+            )}
+            {showComposeModal && (
+                <div className="reply-modal-overlay">
+                    <div className="reply-modal">
+                        <h3>Message Super Admin</h3>
+                        <div className="message-details">
+                            <p><strong>To:</strong> Super Admin (admin@gmail.com)</p>
+                        </div>
+                        <textarea
+                            placeholder="Type your message to Super Admin here..."
+                            value={newMessage}
+                            onChange={(e) => setNewMessage(e.target.value)}
+                            disabled={submitting}
+                            style={{ width: '100%', minHeight: '150px', marginTop: '15px' }}
+                        />
+                        <div className="modal-actions">
+                            <button
+                                className="cancel-btn"
+                                onClick={() => setShowComposeModal(false)}
+                                disabled={submitting}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                className="send-btn"
+                                onClick={handleSendNewMessage}
+                                disabled={submitting || !newMessage.trim()}
+                            >
+                                {submitting ? 'Sending...' : 'Send Message'}
+                            </button>
                         </div>
                     </div>
                 </div>

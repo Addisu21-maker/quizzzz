@@ -32,3 +32,5 @@ coverage/
 *.log
 npm-debug.log*
 
+# Data
+Backend/data/

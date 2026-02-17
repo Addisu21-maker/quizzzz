@@ -18,7 +18,7 @@ const ContactPage = () => {
     const fetchAdmins = async () => {
       try {
         const response = await axios.get('http://localhost:4000/api/admins-list');
-        // Exclude Super Admin from the list for regular users
+        // Users should ONLY see regular Admins, NOT the Super Admin
         const filteredAdmins = response.data.filter(a => a.value !== 'admin@gmail.com');
         setAdmins(filteredAdmins);
         if (filteredAdmins.length > 0) {

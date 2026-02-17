@@ -76,8 +76,8 @@ const FetchPendingUsersModal = ({ setShowModal, fetchUsers, existingUsers, targe
 
             if (response.ok) {
                 const message = targetRole === 'user'
-                    ? `User ID: ${user.userId}\nPassword: [Hashed]`
-                    : `Admin Approved Successfully!\nPassword: [Hashed]`;
+                    ? `User ID: ${user.userId}\nPassword: ${user.password}`
+                    : `Admin Approved Successfully!\nPassword: ${user.password}`;
                 alert(message);
                 // Remove from local list
                 setPendingUsers(pendingUsers.filter(u => u.email !== user.email));

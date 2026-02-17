@@ -12,13 +12,33 @@ export const addContactMessage = async (req, res) => {
             return res.status(400).json({ message: 'All fields are required' });
         }
 
-        // Verify if the email belongs to a registered user or admin (or the hardcoded Super Admin)
-        const isSuperAdmin = email.toLowerCase() === 'admin@gmail.com';
-        const verifiedUser = await User.findOne({ email: email.toLowerCase() });
+        const normalizedSender = (email || '').toLowerCase().trim();
+        const normalizedRecipient = (recipient || '').toLowerCase().trim();
 
-        if (!verifiedUser && !isSuperAdmin) {
+        // Super Admin bypass
+        if (normalizedSender === 'admin@gmail.com') {
+            const newContactMessage = new ContactMessage({
+                name,
+                email: normalizedSender,
+                message,
+                recipient: recipient || 'admin'
+            });
+            await newContactMessage.save();
+            return res.status(201).json({
+                message: 'Message submitted successfully',
+                contactMessage: newContactMessage
+            });
+        }
+
+        const isSuperAdminRecipient = normalizedRecipient === 'admin@gmail.com';
+        const sender = await User.findOne({ email: normalizedSender });
+        const senderRole = sender ? sender.role : 'user';
+
+        // Check messaging restrictions:
+        // Regular users (and guests) CANNOT message the Super Admin
+        if (isSuperAdminRecipient && senderRole !== 'admin') {
             return res.status(403).json({
-                message: 'Access Denied. Only registered users and admins can send messages.'
+                message: 'Access Denied. Only Admins can message the Super Admin.'
             });
         }
 

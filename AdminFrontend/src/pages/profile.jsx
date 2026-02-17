@@ -122,13 +122,9 @@ const AdminProfile = () => {
       <div className="profile-card">
         <div className="info-group">
           <label><strong>Name</strong></label>
-          <input
-            type="text"
-            value={adminName}
-            onChange={(e) => setAdminName(e.target.value)}
-            style={{ marginBottom: '10px', display: 'block', width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
-          />
-          <button onClick={handleNameUpdate} className="update-btn" style={{ fontSize: '14px', padding: '5px 15px', width: 'auto' }}>Update Name</button>
+          <div style={{ padding: '8px', background: '#f5f5f5', borderRadius: '4px', border: '1px solid #ddd' }}>
+            {adminName || 'Loading...'}
+          </div>
         </div>
         <div className="info-group" style={{ marginTop: '20px' }}>
           <strong>Email:</strong> {adminEmail || 'Loading...'}

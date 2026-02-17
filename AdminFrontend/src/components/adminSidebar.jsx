@@ -44,45 +44,45 @@ const Sidebar = () => {
   return (
     <aside className={`sidebar ${isOpen ? "open" : "closed"}`}>
       <nav>
-        <a href="dashboard">
+        <a href="dashboard" title="Dashboard">
           <FaTachometerAlt className="sidebar-icon" />
           <span className="sidebar-text">Dashboard</span>
         </a>
-        <a href="exam-management">
+        <a href="exam-management" title="Exams">
           <FaClipboardList className="sidebar-icon" />
           <span className="sidebar-text">Exams</span>
         </a>
-        <a href="question-management">
+        <a href="question-management" title="Questions">
           <FaQuestionCircle className="sidebar-icon" />
           <span className="sidebar-text">Questions</span>
         </a>
-        <a href="user-management">
+        <a href="user-management" title="Users">
           <FaUsers className="sidebar-icon" />
           <span className="sidebar-text">Users</span>
         </a>
         {!isSuperAdmin && (
-          <a href="catagory-management">
+          <a href="catagory-management" title="Categories">
             <FaThList className="sidebar-icon" />
             <span className="sidebar-text">Categories</span>
           </a>
         )}
-        <a href="reports">
+        <a href="reports" title="Reports">
           <FaChartLine className="sidebar-icon" />
           <span className="sidebar-text">Reports</span>
         </a>
-        <a href="profile">
+        <a href="profile" title="Profile">
           <FaUser className="sidebar-icon" />
           <span className="sidebar-text">Profile</span>
         </a>
         {isSuperAdmin && (
           <>
-            <a href="system-settings">
+            <a href="system-settings" title="Settings">
               <FaTachometerAlt className="sidebar-icon" />
               <span className="sidebar-text">Settings</span>
             </a>
           </>
         )}
-        <a href="messages" style={{ color: unreadCount > 0 ? '#ef4444' : 'white' }}>
+        <a href="messages" title="Messages" style={{ color: unreadCount > 0 ? '#ef4444' : 'white' }}>
           <FaEnvelope className="sidebar-icon" style={{ color: unreadCount > 0 ? '#ef4444' : 'white' }} />
           <span className="sidebar-text">Messages</span>
           {unreadCount > 0 && (

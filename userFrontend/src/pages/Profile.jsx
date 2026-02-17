@@ -90,13 +90,9 @@ const ProfilePage = () => {
                     <div style={{ marginBottom: '30px', padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
                         <div className="form-group">
                             <label><strong>Name</strong></label>
-                            <input
-                                type="text"
-                                value={userData.name}
-                                onChange={(e) => setUserData({ ...userData, name: e.target.value })}
-                                style={{ marginBottom: '10px' }}
-                            />
-                            <button onClick={handleNameUpdate} className="login-btn" style={{ padding: '5px 15px', fontSize: '14px', width: 'auto' }}>Update Name</button>
+                            <div style={{ padding: '10px', background: '#e9ecef', borderRadius: '4px', border: '1px solid #ced4da' }}>
+                                {userData.name}
+                            </div>
                         </div>
                         <p style={{ marginTop: '15px' }}><strong>Email:</strong> {userData.email}</p>
                         <p><strong>User ID:</strong> {userData.userId}</p>
